@@ -211,6 +211,16 @@
                   mainProgram = resolvedPname;
                 }
                 // meta;
+
+                # Since Rust 1.90, x86_64-unknown-linux-gnu links with the bundled
+                # rust-lld. The fenix toolchain keeps that default (nixpkgs' rustc
+                # turns it off), so the link bypasses the cc-wrapper's ld-wrapper,
+                # which is what adds an rpath for every buildInputs library: the
+                # binary links but cannot find e.g. libzstd.so.1 at run time.
+                # Back to the system linker; a consumer can still override this.
+              }
+              // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
+                RUSTFLAGS = "-C linker-features=-lld";
               }
               // passthru
             );
