@@ -103,10 +103,11 @@
             shellcheck # sh; also bash-language-server's linter backend
           ];
 
-          # sccache caches compiled rustc outputs by content hash, keyed on the
-          # crate source and flags. The store is host-global, so every project
-          # sharing this toolchain pin also shares its compiled dependencies —
-          # the pin and the cache reinforce each other.
+          # sccache caches compiled rustc outputs by content hash, in one store
+          # per machine. The key includes the path of the crate's source, so two
+          # projects reuse each other's dependencies only because they share this
+          # toolchain pin and one CARGO_HOME (see mkRustShell). Crates with the
+          # same version, features and profile are then compiled once.
           cacheTools = [ pkgs.sccache ];
 
           # ── Dev shell ────────────────────────────────────────────────────
@@ -136,11 +137,13 @@
                 shellHook = ''
                   root="$(git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")"
 
-                  # Registry, git checkouts and installed binaries live in the
-                  # project root rather than ~/.cargo, so the cache is
-                  # per-project and disposable.
-                  export CARGO_HOME="''${CARGO_HOME:-$root/.cargo}"
-                  export PATH="$CARGO_HOME/bin:$PATH"
+                  # One registry for every project, at cargo's default place:
+                  # sccache keys a crate on its source path, so a registry per
+                  # project would never share a compiled dependency.
+                  export CARGO_HOME="''${CARGO_HOME:-$HOME/.cargo}"
+                  # Last on PATH: a rustup shim or an installed tool found there
+                  # must not shadow the pinned toolchain.
+                  export PATH="$PATH:$CARGO_HOME/bin"
 
                   ${pkgs.lib.optionalString materializeToolchain ''
                     # Only link when there is nothing there, or when what is

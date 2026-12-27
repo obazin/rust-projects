@@ -114,7 +114,7 @@ lib.mkRustProject {
 - **LSPs** — `nixd`, `marksman` (Linux only for now: on macOS it needs a .NET runtime the binary cache doesn't have), `bash-language-server`, and `taplo` for TOML.
 - **Cargo tools** — `cargo-nextest`, `cargo-audit`, `cargo-deny`, `cargo-outdated`, `cargo-edit`, `cargo-watch`.
 - **Formatters/linters** — `taplo`, `nixfmt`, `shellcheck`.
-- **Two caches** — `CARGO_HOME` pinned to the project root, so the registry is per-project and disposable; and `sccache` via `RUSTC_WRAPPER`, whose store is host-global. Because every consumer shares one toolchain pin, they also share compiled dependencies: the pin and the cache reinforce each other. `sccache --show-stats` for the hit rate.
+- **Two caches, shared by every project** — the crate registry, in cargo's default `~/.cargo` (a `CARGO_HOME` already set is kept), and `sccache` via `RUSTC_WRAPPER`, one store per machine. `sccache` keys a crate on the path of its source as well as its content, so projects reuse each other's compiled dependencies because they share both the toolchain pin and the registry; the version, features and build profile must match too. `sccache --show-stats` for the hit rate. `~/.cargo/bin` comes last on `PATH`, so nothing installed there shadows the pinned toolchain.
 
 ## Supported systems
 
