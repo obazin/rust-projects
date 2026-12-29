@@ -80,6 +80,7 @@
             }))
             cargo-edit # cargo add/rm/upgrade
             cargo-watch
+            cargo-sweep # removes old build output from target/
           ];
 
           # rust-analyzer is NOT listed here: it ships as a toolchain component,
