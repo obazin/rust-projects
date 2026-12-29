@@ -137,12 +137,16 @@
                 shellHook = ''
                   root="$(git rev-parse --show-toplevel 2>/dev/null || echo "$PWD")"
 
-                  # One registry for every project, at cargo's default place:
-                  # sccache keys a crate on its source path, so a registry per
-                  # project would never share a compiled dependency.
-                  export CARGO_HOME="''${CARGO_HOME:-$HOME/.cargo}"
-                  # Last on PATH: a rustup shim or an installed tool found there
-                  # must not shadow the pinned toolchain.
+                  # One CARGO_HOME for every dev shell, apart from the system's
+                  # ~/.cargo. Shared because sccache keys a crate on its source
+                  # path: a registry per project would never share a compiled
+                  # dependency. Set even when CARGO_HOME already is, or a
+                  # system-wide value would undo the separation; `hook` runs
+                  # later and can still change it.
+                  export CARGO_HOME="''${XDG_CACHE_HOME:-$HOME/.cache}/rust-projects/cargo"
+                  mkdir -p "$CARGO_HOME"
+                  # Last on PATH: a tool installed there must not shadow the
+                  # pinned toolchain.
                   export PATH="$PATH:$CARGO_HOME/bin"
 
                   ${pkgs.lib.optionalString materializeToolchain ''
